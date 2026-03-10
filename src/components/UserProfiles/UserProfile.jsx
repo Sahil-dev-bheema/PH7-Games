@@ -2,122 +2,135 @@
 import React, { useEffect, useMemo, useState } from "react";
 import axiosInstance from "../../utils/axiosInstance";
 import { useAuth } from "../../context/AuthContext";
-// import ResultModel from "./ResultModel";
-import Poolresult from "./Poolresult";
 
 /* ---------- money formatter ---------- */
 const fmtMoney = (n) =>
   new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
+    maximumFractionDigits: 0,
   }).format(Number(n || 0));
 
-/* ---------- UI helpers ---------- */
+/* ---------- helpers ---------- */
+const toYMD = (d) => {
+  const x = d ? new Date(d) : null;
+  if (!x || Number.isNaN(x.getTime())) return "—";
+  return x.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+const pickPayload = (root) => {
+  const r = root || {};
+  const candidate = r?.data?.data ?? r?.data ?? r?.result ?? r ?? {};
+  return candidate?.data ?? candidate;
+};
+
+/* ---------- UI ---------- */
 const Pill = ({ children, tone = "neutral" }) => {
   const cls =
     tone === "green"
       ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
       : tone === "amber"
-        ? "bg-amber-50 text-amber-700 ring-amber-200"
-        : "bg-slate-50 text-slate-700 ring-slate-200";
+      ? "bg-amber-50 text-amber-700 ring-amber-200"
+      : tone === "teal"
+      ? "bg-teal-50 text-teal-700 ring-teal-200"
+      : "bg-slate-50 text-slate-700 ring-slate-200";
 
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${cls}`}
+      className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ${cls}`}
     >
       {children}
     </span>
   );
 };
 
-const Stat = ({ label, value, sub }) => (
-  <div className="rounded-2xl bg-slate-50 p-4 sm:p-5 ring-1 ring-slate-200">
-    <p className="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wide">
-      {label}
-    </p>
-    <p className="mt-1 text-xl sm:text-2xl font-extrabold text-slate-900 break-words">
-      {value}
-    </p>
-    {sub && <p className="text-xs text-slate-500 mt-2 leading-relaxed">{sub}</p>}
-  </div>
-);
+const StatCard = ({ label, value, sub, accent = "teal" }) => {
+  const accentCls =
+    accent === "green"
+      ? "from-emerald-500/10 to-emerald-100/40 ring-emerald-200"
+      : accent === "amber"
+      ? "from-amber-500/10 to-amber-100/40 ring-amber-200"
+      : "from-teal-500/10 to-cyan-100/40 ring-teal-200";
 
-const ItemCard = ({ title, meta, right, onClick, clickable }) => (
-  <div
-    onClick={onClick}
-    role={clickable ? "button" : undefined}
-    tabIndex={clickable ? 0 : undefined}
-    onKeyDown={(e) => {
-      if (!clickable) return;
-      if (e.key === "Enter" || e.key === " ") onClick?.();
-    }}
-    className={[
-      "rounded-2xl bg-white p-4 sm:p-5 ring-1 ring-slate-200 transition",
-      "focus:outline-none focus:ring-2 focus:ring-slate-300",
-      clickable ? "cursor-pointer hover:shadow-sm hover:ring-slate-300" : "",
-    ].join(" ")}
-  >
-    <div className="flex items-start justify-between gap-3">
+  return (
+    <div
+      className={`rounded-3xl bg-gradient-to-br ${accentCls} p-5 sm:p-6 ring-1 shadow-sm`}
+    >
+      <p className="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-[0.18em]">
+        {label}
+      </p>
+      <p className="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 break-words">
+        {value}
+      </p>
+      {sub ? <p className="mt-2 text-sm text-slate-600 leading-relaxed">{sub}</p> : null}
+    </div>
+  );
+};
+
+const PackageCard = ({ title, price, purchasedAt, index }) => (
+  <div className="group rounded-3xl border border-slate-200 bg-white/90 p-4 sm:p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+    <div className="flex items-start justify-between gap-4">
       <div className="min-w-0">
-        <p className="font-semibold text-slate-900 break-words">{title}</p>
-        <p className="text-xs text-slate-500 mt-1">{meta}</p>
-        {clickable ? (
-          <p className="text-[11px] text-slate-400 mt-2">Tap to check result</p>
-        ) : null}
+        <div className="flex items-center gap-2 flex-wrap">
+          <Pill tone="teal">Package #{index + 1}</Pill>
+        </div>
+
+        <h3 className="mt-3 text-base sm:text-lg font-bold text-slate-900 break-words">
+          {title || "Package"}
+        </h3>
+
+        <p className="mt-2 text-sm text-slate-500">
+          Purchased on <span className="font-medium text-slate-700">{toYMD(purchasedAt)}</span>
+        </p>
       </div>
-      <div className="shrink-0">{right}</div>
+
+      <div className="shrink-0 rounded-2xl bg-emerald-50 px-3 py-2 text-right ring-1 ring-emerald-200">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700">
+          Amount
+        </p>
+        <p className="text-sm sm:text-base font-extrabold text-emerald-800">
+          {fmtMoney(price)}
+        </p>
+      </div>
     </div>
   </div>
 );
 
-const Skeleton = () => (
+const SkeletonCard = () => (
   <div className="space-y-3">
-    <div className="h-20 rounded-2xl bg-slate-100 animate-pulse" />
-    <div className="h-20 rounded-2xl bg-slate-100 animate-pulse" />
-    <div className="h-20 rounded-2xl bg-slate-100 animate-pulse" />
+    <div className="h-24 rounded-3xl bg-slate-100 animate-pulse" />
+    <div className="h-24 rounded-3xl bg-slate-100 animate-pulse" />
+    <div className="h-24 rounded-3xl bg-slate-100 animate-pulse" />
   </div>
 );
-
-const pick = (obj, keys, fallback) => {
-  for (const k of keys) {
-    const v = obj?.[k];
-    if (v !== undefined && v !== null && v !== "") return v;
-  }
-  return fallback;
-};
-
-const toYMD = (d) => {
-  const x = d ? new Date(d) : null;
-  if (!x || Number.isNaN(x.getTime())) return "—";
-  return x.toISOString().slice(0, 10);
-};
 
 export default function UserProfile() {
   const { user, wallet, updateWallet } = useAuth();
   const userId = user?._id || user?.id;
 
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
   const [profile, setProfile] = useState({
     user: {},
     packages: [],
-    tickets: [],
   });
-
-  const [resultOpen, setResultOpen] = useState(false);
-  const [selectedTicket, setSelectedTicket] = useState(null);
 
   const totalAmount = Number(wallet?.cash ?? 0) + Number(wallet?.bonus ?? 0);
 
-  const fullName = useMemo(() => {
-    const u = profile.user || {};
-    return (
-      u?.name ||
-      `${u?.first_name || ""} ${u?.last_name || ""}`.trim() ||
-      "User"
-    );
-  }, [profile.user]);
+  const shownUser =
+    profile.user && Object.keys(profile.user).length ? profile.user : user || {};
 
-  const email = profile.user?.email || "";
+  const fullName = useMemo(() => {
+    const u = shownUser || {};
+    return u?.name || `${u?.first_name || ""} ${u?.last_name || ""}`.trim() || "User";
+  }, [shownUser]);
+
+  const email = shownUser?.email || "";
 
   const initials = (name) =>
     String(name || "User")
@@ -130,213 +143,170 @@ export default function UserProfile() {
       .slice(0, 2);
 
   useEffect(() => {
+    if (!userId) {
+      setLoading(false);
+      setError("userId is missing. Auth user is not ready or not provided.");
+      return;
+    }
+
+    const controller = new AbortController();
+
     const fetchProfile = async () => {
-      if (!userId) return;
-
       setLoading(true);
+      setError("");
+
       try {
-        const res = await axiosInstance.get(`/user/user-profile/${userId}`);
-        const payload = res?.data?.data || res?.data || {};
+        const res = await axiosInstance.get(`/user/user-profile/${userId}`, {
+          signal: controller.signal,
+        });
 
+        const payload = pickPayload(res.data);
 
-        if (payload?.wallet) updateWallet(payload.wallet);
+        const apiWallet = payload?.wallet || payload?.walletData;
+        if (apiWallet) updateWallet(apiWallet);
 
-        const rawPackages = pick(payload, ["package", "packages"], []);
-        const rawTickets = pick(payload, ["tickets"], []);
+        const rawPackages = payload?.packages || payload?.package || [];
 
         const packages = Array.isArray(rawPackages)
           ? rawPackages.map((p) => ({
-            purchaseId: p?._id,
-            title: p?.package_name,
-            price: p?.package_price,
-            purchasedAt: p?.createdAt,
-          }))
-          : [];
-
-        const tickets = Array.isArray(rawTickets)
-          ? rawTickets
-            .map((t) => ({
-              id: t?._id,
-              pool: t?.pool_name,
-              number: t?.user_number,
-              pool: t?.pool_name,
-              amount: t?.ticket_amount,
-              draw: t?.draw_number,
-              userId: userId,
-              // status:
-              //   String(t?.payment_status || "").toLowerCase() === "paid"
-              //     ? "active"
-              //     : "expired",
+              purchaseId: p?._id || p?.id,
+              title: p?.package_name || p?.title || "Package",
+              price: p?.package_price ?? p?.price ?? 0,
+              purchasedAt: p?.createdAt || p?.purchasedAt,
             }))
-          // .filter((t) => t.status === "active")
           : [];
 
         setProfile({
-          user: payload?.user || {},
+          user: payload?.user || payload?.profile || payload?.userData || {},
           packages,
-          tickets,
         });
+      } catch (e) {
+        if (e?.name === "CanceledError" || e?.name === "AbortError") return;
+
+        setError(e?.response?.data?.message || "Profile API failed.");
+        setProfile({ user: {}, packages: [] });
       } finally {
         setLoading(false);
       }
     };
 
     fetchProfile();
+
+    return () => controller.abort();
   }, [userId, updateWallet]);
 
-  const openTicketResult = (t) => {
-    setSelectedTicket(t);
-    setResultOpen(true);
-  };
-
   return (
-    <>
     <div className="min-h-screen bg-slate-50">
-      {/* ✅ Result modal */}
-      {/* <ResultModel
-        open={resultOpen}
-        onClose={() => setResultOpen(false)}
-        ticket={selectedTicket}
-      /> */}
-
-      {/* HEADER (responsive height + nicer depth) */}
-      <div className="relative">
-        <div className="h-28 sm:h-36 md:h-44 bg-gradient-to-r from-teal-300 via-emerald-200 to-lime-200" />
-        <div className="absolute inset-x-0 bottom-0 h-10 sm:h-14 bg-gradient-to-t from-slate-50 to-transparent" />
+      {/* top background */}
+      <div className="relative overflow-hidden">
+        <div className="h-40 sm:h-52 bg-gradient-to-r from-teal-300 via-emerald-200 to-lime-200" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.45),transparent_28%)]" />
+        <div className="absolute -top-10 -right-10 h-40 w-40 rounded-full bg-white/20 blur-3xl" />
+        <div className="absolute top-8 left-6 h-24 w-24 rounded-full bg-emerald-100/40 blur-2xl" />
+        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-50 to-transparent" />
       </div>
 
-      {/* WRAP */}
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        {/* PROFILE CARD */}
-        <div className="relative -mt-10 sm:-mt-12 bg-white rounded-3xl p-4 sm:p-6 shadow-sm ring-1 ring-slate-200">
-          {/* Top row */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            {/* Left: avatar + name */}
-            <div className="flex items-center gap-4 min-w-0">
-              <div className="h-14 w-14 sm:h-16 sm:w-16 rounded-full bg-slate-900 text-white grid place-items-center font-bold text-lg sm:text-xl shrink-0">
-                {initials(fullName)}
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 -mt-16 sm:-mt-20 relative z-10 pb-10">
+        {error ? (
+          <div className="mb-4 rounded-2xl bg-red-50 p-4 text-sm text-red-700 ring-1 ring-red-200 shadow-sm">
+            {error}
+          </div>
+        ) : null}
+
+        {/* profile hero card */}
+        <div className="rounded-[28px] border border-white/70 bg-white/85 backdrop-blur-xl p-5 sm:p-7 shadow-[0_10px_40px_rgba(15,23,42,0.08)]">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div className="flex items-center gap-4 sm:gap-5 min-w-0">
+              <div className="relative shrink-0">
+                <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-full bg-slate-900 text-white grid place-items-center font-extrabold text-xl sm:text-2xl shadow-lg">
+                  {initials(fullName)}
+                </div>
+                <div className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full bg-emerald-500 ring-4 ring-white" />
               </div>
 
               <div className="min-w-0">
-                <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 truncate">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Pill tone="green">Active Profile</Pill>
+                  <Pill tone="amber">{profile.packages.length} Packages</Pill>
+                </div>
+
+                <h1 className="mt-3 text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 truncate">
                   {fullName}
                 </h1>
-                <p className="text-sm text-slate-600 truncate">{email}</p>
 
-                <div className="mt-2 flex gap-2 flex-wrap">
-                  <Pill>{profile.tickets.length} Active Tickets</Pill>
-                  <Pill tone="amber">Packages: {profile.packages.length}</Pill>
-                </div>
+                <p className="mt-1 text-sm sm:text-base text-slate-600 truncate">
+                  {email || "No email available"}
+                </p>
               </div>
             </div>
 
-            {/* Right: wallet total (quick glance) */}
-            <div className="sm:text-right">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                Total Balance
-              </p>
-              <p className="mt-1 text-2xl font-extrabold text-slate-900">
-                {fmtMoney(totalAmount)}
-              </p>
-              <p className="text-xs text-slate-500 mt-1">
-                Cash: {fmtMoney(wallet?.cash)} • Bonus: {fmtMoney(wallet?.bonus)}
-              </p>
-            </div>
-          </div>
-
-          {/* Stats grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 mt-5 sm:mt-6">
-            <Stat
-              label="Wallet Balance"
-              value={fmtMoney(totalAmount)}
-              sub={`Cash: ${fmtMoney(wallet?.cash)} • Bonus: ${fmtMoney(
-                wallet?.bonus
-              )}`}
-            />
-            <Stat label="Packages Purchased" value={profile.packages.length} />
-            <Stat label="Active Tickets" value={profile.tickets.length} />
+           
           </div>
         </div>
 
-        {/* CONTENT */}
-        <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6 pb-10">
-          {/* Packages */}
-          <div className="bg-white rounded-3xl p-4 sm:p-6 ring-1 ring-slate-200">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="font-extrabold text-base sm:text-lg text-slate-900">
+        {/* stats */}
+        <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <StatCard
+            label="Wallet Balance"
+            value={fmtMoney(totalAmount)}
+            sub={`Cash: ${fmtMoney(wallet?.cash)} • Bonus: ${fmtMoney(wallet?.bonus)}`}
+            accent="teal"
+          />
+          <StatCard
+            label="Purchased Packages"
+            value={profile.packages.length}
+            sub="Total packages associated with this account."
+            accent="amber"
+          />
+          
+        </div>
+
+        {/* packages section */}
+        <div className="mt-6 rounded-[28px] bg-white p-5 sm:p-6 ring-1 ring-slate-200 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
                 Purchased Packages
               </h2>
-              <Pill tone="amber">{profile.packages.length}</Pill>
+              <p className="mt-1 text-sm text-slate-500">
+                All package purchases linked to this user account.
+              </p>
             </div>
 
-            <div className="mt-4 space-y-3">
-              {loading ? (
-                <Skeleton />
-              ) : profile.packages.length ? (
-                profile.packages.map((p, i) => (
-                  <ItemCard
+            <Pill tone="amber">{profile.packages.length} Total</Pill>
+          </div>
+
+          <div className="mt-5">
+            {loading ? (
+              <SkeletonCard />
+            ) : profile.packages.length ? (
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                {profile.packages.map((p, i) => (
+                  <PackageCard
                     key={p.purchaseId || i}
-                    title={p.title || "Package"}
-                    meta={toYMD(p.purchasedAt)}
-                    right={<Pill tone="green">{fmtMoney(p.price)}</Pill>}
+                    index={i}
+                    title={p.title}
+                    price={p.price}
+                    purchasedAt={p.purchasedAt}
                   />
-                ))
-              ) : (
-                <div className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200 text-sm text-slate-600">
-                  No packages purchased yet.
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-3xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center">
+                <div className="mx-auto mb-3 h-12 w-12 rounded-2xl bg-slate-200 grid place-items-center text-slate-500 font-bold">
+                  0
                 </div>
-              )}
-            </div>
+                <h3 className="text-base font-bold text-slate-800">
+                  No packages purchased yet
+                </h3>
+                <p className="mt-1 text-sm text-slate-500">
+                  This user has not purchased any packages so far.
+                </p>
+              </div>
+            )}
           </div>
-
-          {/* Tickets */}
-          {/* Tickets */}
-          <div className="bg-white rounded-3xl p-4 sm:p-6 ring-1 ring-slate-200 flex flex-col">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="font-extrabold text-base sm:text-lg text-slate-900">
-                My Tickets
-              </h2>
-              <Pill>{profile.tickets.length}</Pill>
-            </div>
-
-            {/* Scrollable section */}
-            <div className="mt-4 space-y-3 overflow-y-auto max-h-[320px] pr-1">
-              {loading ? (
-                <Skeleton />
-              ) : profile.tickets.length ? (
-                profile.tickets.map((t, i) => {
-                  // const isActive = t.status === "active";
-
-                  return (
-                    <ItemCard
-                      key={t.id || i}
-                      clickable
-                      onClick={() => openTicketResult(t)}
-                      title={`Ticket #${t.number} • ${t.pool}`}
-                      meta={`Draw: ${t.draw} • ${fmtMoney(t.amount)}`}
-                    />
-
-                  );
-                })
-              ) : (
-                <div className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200 text-sm text-slate-600">
-                  No tickets found.
-                </div>
-              )}
-            </div>
-          </div>
-
-
         </div>
       </div>
     </div>
-{selectedTicket?.pool && (
-  <Poolresult poolTitle={selectedTicket.pool} />
-)}
-
-
-
-    </>
-
   );
 }
