@@ -97,20 +97,22 @@ const Login = () => {
     <div className="min-h-screen bg-gradient-to-br from-[#e9fbf9] via-white to-[#f6fffe] flex items-center justify-center px-4 py-4">
       <div className="w-full max-w-5xl grid md:grid-cols-2 rounded-3xl overflow-hidden shadow-2xl border border-white/40 bg-white/70 backdrop-blur-md">
         <div className="hidden md:flex flex-col justify-between bg-gradient-to-br from-[#50c2b4] to-[#2f8f84] p-8 text-white">
-          <div>
-            <h1 className="text-3xl font-bold leading-tight">
-              Welcome Back 🎟 <br /> Login to Play
-            </h1>
-            <p className="mt-3 text-sm text-white/90">
-              Access your tickets, check results, and manage winnings securely.
-            </p>
-            <div className="mt-6 space-y-3 text-sm">
-              <p>🏆 Track winning results instantly</p>
-              <p>🎫 View and manage your tickets</p>
-              <p>💰 Fast & secure wallet access</p>
-            </div>
-          </div>
-          <p className="text-xs text-white/80">© {new Date().getFullYear()} Lottery Platform</p>
+         <div>
+  <h1 className="text-3xl font-bold leading-tight">
+    Welcome Back 🎮 <br /> Login to Play
+  </h1>
+
+  <p className="mt-3 text-sm text-white/90">
+    Play exciting games like Lucky Wheel and Scratch Cards and win rewards instantly.
+  </p>
+
+  <div className="mt-6 space-y-3 text-sm">
+    <p>🎡 Spin the Lucky Wheel and win prizes</p>
+    <p>🎟 Scratch cards for instant rewards</p>
+    <p>💰 Quick & secure wallet access for your winnings</p>
+  </div>
+</div>
+          <p className="text-xs text-white/80">© {new Date().getFullYear()} Lottery Games Platform</p>
         </div>
 
         <div className="p-5 sm:p-7">
